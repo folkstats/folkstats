@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reports approved Search and marker evidence, never hostile labels, across grants (#452) > combined 1`] = `
+"Weekly report · 2026-11-30 to 2026-12-06
+Compared with 2026-11-23 to 2026-11-29. Dates use each site's time zone.
+
+pages · UTC · 2026-11-30 to 2026-12-06
+Visitors 32 vs 42 · Sessions 32 vs 42
+Top sources by channel, in sessions · direct 32 vs 42
+No daily sales reported this week.
+Google Search · Pacific dates 2026-11-27 through 2026-12-03 vs 2026-11-20 through 2026-11-26
+Clicks 56 vs 21 · Impressions 700 vs 700
+AI subset · 7 clicks and 140 impressions
+Page /pricing · Clicks 56 vs 21
+Deployment on 2026-11-26 · Visitors 42 before and 56 after · 2026-11-19 to 2026-11-25 vs 2026-11-27 to 2026-12-03. These counts do not establish cause.
+
+demo-cedar-cloud · America/Sao_Paulo · 2026-11-30 to 2026-12-06 · Visitors 28 vs 35 · Sessions 28 vs 37 · Top sources by channel, in sessions · search 10 vs 16 · direct 5 vs 8 · social 4 vs 2 · Net revenue BRL 0.00 vs 217.00 · New customers 0 vs 0 · Funnel signup · 0 of 7 (0.0%) vs 0 of 7 (0.0%)
+
+Sent by Folkstats through Molted Email."
+`;
+
+exports[`reports approved Search and marker evidence, never hostile labels, across grants (#452) > incomplete coverage 1`] = `
+"Weekly report · 2026-11-30 to 2026-12-06
+Compared with 2026-11-23 to 2026-11-29. Dates use each site's time zone.
+
+pages · UTC · 2026-11-30 to 2026-12-06
+Visitors 24 vs 42 · Sessions 24 vs 42
+Top sources by channel, in sessions · direct 24 vs 42
+No daily sales reported this week.
+Change comparison withheld. Coverage or sample size was insufficient."
+`;
+
+exports[`reports approved Search and marker evidence, never hostile labels, across grants (#452) > privacy only 1`] = `
+"Weekly report · 2026-11-30 to 2026-12-06
+Compared with 2026-11-23 to 2026-11-29. Dates use each site's time zone.
+
+pages · UTC · 2026-11-30 to 2026-12-06
+Visitors 32 vs 42 · Sessions 32 vs 42
+Top sources by channel, in sessions · direct 32 vs 42
+No daily sales reported this week.
+Google Search · Pacific dates 2026-11-27 through 2026-12-03 vs 2026-11-20 through 2026-11-26
+Clicks 56 vs 21 · Impressions 700 vs 700
+AI subset · 7 clicks and 140 impressions
+Page /pricing · Clicks 56 vs 21
+Deployment on 2026-11-26 · Visitors 42 before and 56 after · 2026-11-19 to 2026-11-25 vs 2026-11-27 to 2026-12-03. These counts do not establish cause.
+
+Sent by Folkstats through Molted Email."
+`;
+
+exports[`snapshots a busy demo week and agrees with the query API (#26) 1`] = `
+"Weekly report · 2026-11-30 to 2026-12-06
+Compared with 2026-11-23 to 2026-11-29. Dates use each site's time zone.
+
+demo-cedar-cloud · America/Sao_Paulo · 2026-11-30 to 2026-12-06
+Visitors 28 vs 35 · Sessions 28 vs 37
+Top sources by channel, in sessions · search 10 vs 16 · direct 5 vs 8 · social 4 vs 2
+Net revenue BRL 0.00 vs 217.00
+New customers 0 vs 0
+Funnel signup · 0 of 7 (0.0%) vs 0 of 7 (0.0%)"
+`;
+
+exports[`snapshots a quiet demo week and checks reported Privacy sales separately (#26) 1`] = `
+"Weekly report · 2026-11-30 to 2026-12-06
+Compared with 2026-11-23 to 2026-11-29. Dates use each site's time zone.
+
+demo-maple-cloud · UTC · 2026-11-30 to 2026-12-06
+Visitors 0 vs 0 · Sessions 0 vs 0
+It was a quiet week. No visits were recorded.
+Net revenue EUR 0.00 vs 0.00
+New customers 0 vs 0"
+`;

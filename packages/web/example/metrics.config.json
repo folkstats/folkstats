@@ -1,0 +1,39 @@
+{
+	"version": 1,
+	"site": {
+		"slug": "profiles",
+		"name": "Profiles",
+		"hostnames": ["profiles.test"]
+	},
+	"privacy": {
+		"require_consent": true
+	},
+	"tracking_plan": {
+		"strict": true,
+		"page_properties": {
+			"page_id": {
+				"type": "string",
+				"description": "Stable public resource ID"
+			}
+		},
+		"events": {
+			"outbound_click": {
+				"description": "Followed an outbound link",
+				"properties": {
+					"page_id": {
+						"type": "string",
+						"description": "Stable public resource ID"
+					},
+					"link_id": {
+						"type": "string",
+						"description": "Stable link placement ID"
+					},
+					"link_type": {
+						"type": "string",
+						"description": "Placement type"
+					}
+				}
+			}
+		}
+	}
+}

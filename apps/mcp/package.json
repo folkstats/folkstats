@@ -1,0 +1,21 @@
+{
+	"name": "@folkstats/mcp",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"dependencies": {
+		"@folkstats/api-client": "workspace:*",
+		"@folkstats/core": "workspace:*",
+		"@modelcontextprotocol/server": "2.5.0",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/client": "2.5.0"
+	}
+}

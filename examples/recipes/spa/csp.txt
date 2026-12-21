@@ -1,0 +1,1 @@
+default-src 'none'; script-src 'self'; connect-src {{collector}}; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'

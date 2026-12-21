@@ -1,0 +1,47 @@
+{
+	"$schema": "https://turbo.build/schema.json",
+	"tasks": {
+		"lint": {
+			"cache": false
+		},
+		"//#lint:root": {
+			"cache": false
+		},
+		"//#test:root": {
+			"cache": false
+		},
+		"typecheck": {
+			"dependsOn": ["^build"],
+			"cache": false
+		},
+		"test": {
+			"dependsOn": ["^build"],
+			"cache": false
+		},
+		"test:integration": {
+			"dependsOn": ["^build", "build", "@folkstats/mcp#build"],
+			"env": ["TEST_DATABASE_URL"],
+			"cache": false
+		},
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+		},
+		"openapi:generate": {
+			"dependsOn": ["build"],
+			"cache": false
+		},
+		"openapi:check": {
+			"dependsOn": ["build"],
+			"cache": false
+		},
+		"config:generate": {
+			"dependsOn": ["build"],
+			"cache": false
+		},
+		"config:check": {
+			"dependsOn": ["build"],
+			"cache": false
+		}
+	}
+}

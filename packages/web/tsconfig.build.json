@@ -1,0 +1,17 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"outDir": "dist",
+		"rootDir": "src",
+		"declaration": true
+	},
+	"include": ["src"],
+	"exclude": [
+		"src/tracker.ts",
+		"src/script.ts",
+		"src/browser.ts",
+		"src/clicks.ts",
+		"src/react.ts",
+		"src/**/*.test.ts"
+	]
+}

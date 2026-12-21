@@ -1,0 +1,150 @@
+# Three running services and a one-off migration. Only the server publishes a port, on this machine only.
+# Create the secrets once with `pnpm init:env`. See CLAUDE.md for the commands.
+
+x-image: &image
+  image: ${METRICS_IMAGE:-folkstats:local}
+  build:
+    context: .
+    args:
+      METRICS_COMMIT: ${METRICS_COMMIT:-unknown}
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    # Docker gives a container 64 MB of shared memory. A parallel hash join
+    # took 23 to 31 MB of it, three at once filled it, and the server answered
+    # 500 (measured 2026-12-08, see "Storage" in docs/architecture.md).
+    shm_size: 256mb
+    # One setting per line, added to the image's own start command.
+    command:
+      # No parallel query. The database is expected to have one or two cores,
+      # where workers only compete, and each worker needs shared memory.
+      # The same measurement made a filtered breakdown faster, 3,577 ms to 2,367 ms.
+      - postgres
+      - -c
+      - max_parallel_workers_per_gather=0
+      # Memory for one sort or one hash of a statement, where the default is
+      # 4 MB. A report counts the distinct visitors of a site in a hash, and at
+      # 4 MB that hash spills to disk. Measured 2026-12-08 on a site with 1.26
+      # million events in 90 days, the database held to 1 GiB and one core:
+      # the totals took 690 ms at 4 MB and 470 ms at 16 MB, and a page load of
+      # the Overview 1,590 ms and 1,340 ms. 32 MB was no faster for that site
+      # (440 ms and 1,370 ms). A hash may take twice this and the server runs
+      # four queries at once: with four of the heaviest statements at once the
+      # database held 530 MB of its 1 GiB at 16 MB and 780 MB at 32 MB.
+      - -c
+      - work_mem=16MB
+      # At 256 MB, repeated 90-day Overview loads on Docker Desktop evicted
+      # pages from the file cache and read them from disk again (#283).
+      # At 384 MB the full timing suite passed on Docker Desktop and Linux
+      # on 2026-12-17. This leaves 128 MiB less for other work within 1 GiB.
+      - -c
+      - shared_buffers=384MB
+    environment:
+      POSTGRES_USER: metrics
+      POSTGRES_DB: metrics
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Run pnpm init:env first.}
+    volumes:
+      # Postgres 18 and later keep the data in a versioned folder below this one.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, so it answers only after the final start and not during the first setup.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U metrics -d metrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # No health check or automatic restart. An upgrade can take minutes,
+  # and an error must leave the server stopped until a successful retry.
+  migrate:
+    <<: *image
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      METRICS_DATABASE_URL: &database-url postgres://metrics:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Run pnpm init:env first.}@postgres:5432/metrics
+
+  server:
+    <<: *image
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${METRICS_PORT:-3210}:3210"
+    environment:
+      METRICS_DATABASE_URL: *database-url
+      # An empty value reaches the server as missing, and the server names it.
+      METRICS_ENCRYPTION_KEY: ${METRICS_ENCRYPTION_KEY:-}
+      METRICS_BOOTSTRAP_TOKEN: ${METRICS_BOOTSTRAP_TOKEN:-}
+      METRICS_PUBLIC_URL: ${METRICS_PUBLIC_URL:-http://127.0.0.1:${METRICS_PORT:-3210}}
+      METRICS_GOOGLE_CLIENT_ID: ${METRICS_GOOGLE_CLIENT_ID:-}
+      METRICS_GOOGLE_CLIENT_SECRET: ${METRICS_GOOGLE_CLIENT_SECRET:-}
+      METRICS_LISTEN_HOST: 0.0.0.0
+      METRICS_LISTEN_PORT: "3210"
+      METRICS_DASHBOARD_URL: http://dashboard:3000
+      # Proxies whose X-Forwarded-For header counts. Empty means none, and then
+      # the address is always the socket's. See .env.example.
+      METRICS_TRUSTED_PROXIES: ${METRICS_TRUSTED_PROXIES:-}
+      # Optional /96 translation after proxy selection. See docs/operations.md.
+      METRICS_TRANSLATION_PREFIXES: ${METRICS_TRANSLATION_PREFIXES:-}
+      # Whether this server runs the background jobs. Empty means on.
+      METRICS_JOBS: ${METRICS_JOBS:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3210/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      # /health waits up to 4 seconds for the database, so this is longer.
+      timeout: 8s
+      retries: 6
+      start_period: 20s
+
+  dashboard:
+    <<: *image
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["node", "/app/dashboard/apps/dashboard/server.js"]
+    # No port, no database address and no secret. It reaches the server's API only.
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      # Where the page reads the count from, over the compose network.
+      METRICS_API_URL: http://server:3210
+      # A development switch. 1 makes the pages /kit and /kit/hostile answer,
+      # and they answer 404 otherwise. A normal install leaves it empty.
+      METRICS_DEV_PAGES: ${METRICS_DEV_PAGES:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/up.txt').then((r) => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+volumes:
+  postgres-data:

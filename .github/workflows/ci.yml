@@ -1,0 +1,200 @@
+# The checks for a pull request. scripts/merge-gate.mjs reads the result of
+# this workflow by its file path, so do not rename the file.
+#
+# Paused on 2026-12-06 by the owner's decision. It runs only when started by
+# hand from the Actions page, and the suite runs locally with `pnpm verify`
+# instead. To switch it back on, restore the two triggers that are left
+# below as commented lines.
+#
+# No secret is used. The token is read-only. Nothing a stranger controls (a
+# branch name, a title) goes into a script through ${{ }}, it goes through
+# env and is quoted.
+name: ci
+
+on:
+  workflow_dispatch:
+  # pull_request:
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm openapi:check
+      - run: pnpm config:check
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Start Postgres with a password made in this job
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::${password}"
+          docker run -d --name mm-ci-db \
+            -e POSTGRES_PASSWORD="${password}" \
+            -e POSTGRES_DB=metrics_test \
+            -p 127.0.0.1:54329:5432 \
+            postgres:19-alpine
+          echo "TEST_DATABASE_URL=postgres://postgres:${password}@127.0.0.1:54329/metrics_test" >> "$GITHUB_ENV"
+          for _ in $(seq 1 60); do
+            if docker exec mm-ci-db pg_isready -h 127.0.0.1 -U postgres -d metrics_test >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Postgres was not ready after 60 seconds" >&2
+          docker logs mm-ci-db >&2 || true
+          exit 1
+      - run: pnpm test:integration
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the commits of this change with gitleaks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+        run: |
+          set -euo pipefail
+          range=""
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            first="${PR_BASE}"
+            last="${PR_HEAD}"
+          else
+            first="${PUSH_BEFORE}"
+            last="${PUSH_AFTER}"
+          fi
+          # A first push has a before of all zeros, and a forced push can name
+          # a commit that is gone. Then the history of the checked out commit is
+          # scanned.
+          if git cat-file -e "${first}^{commit}" 2>/dev/null \
+            && git cat-file -e "${last}^{commit}" 2>/dev/null; then
+            range="${first}..${last}"
+            echo "Scanning commits ${range}"
+          else
+            range="HEAD"
+            echo "No usable commit range, scanning the history of the checked out commit"
+          fi
+          # One place for how the scanner image is run. The repository is
+          # mounted read-only, and git inside the image is told to trust it.
+          scanner() {
+            docker run --rm -i \
+              -v "${PWD}:/repo:ro" \
+              -e GIT_CONFIG_COUNT=1 \
+              -e GIT_CONFIG_KEY_0=safe.directory \
+              -e GIT_CONFIG_VALUE_0=/repo \
+              "$@"
+          }
+          # A scan that saw nothing must not look like a clean scan. First
+          # check that the scanner reads the same commits the runner has.
+          runner_head="$(git rev-parse HEAD)"
+          scanner_head="$(scanner --entrypoint git "${GITLEAKS_IMAGE}" -C /repo rev-parse HEAD || true)"
+          if [ -z "${scanner_head}" ] || [ "${scanner_head}" != "${runner_head}" ]; then
+            echo "the scanner cannot read the commits" >&2
+            exit 1
+          fi
+          if [ -n "${range}" ]; then
+            count="$(scanner --entrypoint git "${GITLEAKS_IMAGE}" -C /repo rev-list --count "${range}" || true)"
+            if ! [ "${count:-0}" -ge 1 ] 2>/dev/null; then
+              echo "the scanner cannot read the commits" >&2
+              exit 1
+            fi
+          fi
+          # Then check that it can find a secret. The canary is made now, is
+          # never printed and never written to disk.
+          canary_value="$(openssl rand -hex 24)"
+          echo "::add-mask::${canary_value}"
+          canary="api_key = \"${canary_value}\""
+          if printf '%s\n' "${canary}" | scanner "${GITLEAKS_IMAGE}" stdin --no-banner --redact --config /repo/.gitleaks.toml >/dev/null 2>&1; then
+            echo "the scanner did not catch a planted secret" >&2
+            exit 1
+          fi
+          args=(git --no-banner --redact --config /repo/.gitleaks.toml)
+          if [ -n "${range}" ]; then
+            args+=("--log-opts=${range}")
+          fi
+          args+=(/repo)
+          scanner "${GITLEAKS_IMAGE}" "${args[@]}"
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm audit --audit-level high
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test:stack
+      - name: Rehearse release packages and image without publishing
+        run: pnpm release:rehearse
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

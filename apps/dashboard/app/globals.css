@@ -1,0 +1,185 @@
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../lib";
+@source "../edition";
+
+@font-face {
+	font-family: Montserrat;
+	src: url("./fonts/montserrat.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Google Sans";
+	src: url("./fonts/google-sans.woff2") format("woff2");
+	font-weight: 400 700;
+	font-display: swap;
+}
+
+/*
+ * The tokens are listed, with their values, in docs/design.md. A test fails
+ * when the two differ. Light is the default. With no choice stored the system
+ * preference decides. A stored choice sets data-theme on the html element.
+ */
+
+/* The dark variant follows the data-theme choice, or the system when there is none. */
+@custom-variant dark {
+	&:where([data-theme="dark"], [data-theme="dark"] *) {
+		@slot;
+	}
+	@media (prefers-color-scheme: dark) {
+		&:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+			@slot;
+		}
+	}
+}
+
+:root {
+	--radius: 1rem;
+	--background: #fcfcfd;
+	--foreground: #19191e;
+	--card: #ffffff;
+	--card-foreground: #19191e;
+	--popover: #ffffff;
+	--popover-foreground: #19191e;
+	--primary: #5c39be;
+	--primary-foreground: #ffffff;
+	--secondary: #f3f3f6;
+	--secondary-foreground: #19191e;
+	--muted: #f3f3f6;
+	--muted-foreground: #62626e;
+	--accent: #ece6ff;
+	--accent-foreground: #5c39be;
+	--destructive: #bb3044;
+	--warning: #994a09;
+	--border: #e4e4ea;
+	--input: #e4e4ea;
+	--ring: #7450db;
+	--chart-line: #7450db;
+	--chart-line-muted: #62626e;
+	--chart-fill: #7450db1f;
+	--chart-grid: #eaeaf0;
+	--chart-bar: #10b981;
+	--chart-rate: #f59e0b;
+	--chart-goal: #548fdc;
+	--positive: #047857;
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		--background: #0f0f12;
+		--foreground: #f9f8fd;
+		--card: #18181d;
+		--card-foreground: #f9f8fd;
+		--popover: #18181d;
+		--popover-foreground: #f9f8fd;
+		--primary: #c9b8ff;
+		--primary-foreground: #19191e;
+		--secondary: #26262d;
+		--secondary-foreground: #f9f8fd;
+		--muted: #26262d;
+		--muted-foreground: #b1b1bd;
+		--accent: #302849;
+		--accent-foreground: #c9b8ff;
+		--destructive: #ff99a3;
+		--warning: #fde68a;
+		--border: #35353e;
+		--input: #35353e;
+		--ring: #b9a4ff;
+		--chart-line: #b9a4ff;
+		--chart-line-muted: #b1b1bd;
+		--chart-fill: #b9a4ff24;
+		--chart-grid: #2d2d36;
+		--chart-bar: #34d399;
+		--chart-rate: #fbbf24;
+		--chart-goal: #81b7fc;
+		--positive: #5ee1ad;
+		color-scheme: dark;
+	}
+}
+
+:root[data-theme="dark"] {
+	--background: #0f0f12;
+	--foreground: #f9f8fd;
+	--card: #18181d;
+	--card-foreground: #f9f8fd;
+	--popover: #18181d;
+	--popover-foreground: #f9f8fd;
+	--primary: #c9b8ff;
+	--primary-foreground: #19191e;
+	--secondary: #26262d;
+	--secondary-foreground: #f9f8fd;
+	--muted: #26262d;
+	--muted-foreground: #b1b1bd;
+	--accent: #302849;
+	--accent-foreground: #c9b8ff;
+	--destructive: #ff99a3;
+	--warning: #fde68a;
+	--border: #35353e;
+	--input: #35353e;
+	--ring: #b9a4ff;
+	--chart-line: #b9a4ff;
+	--chart-line-muted: #b1b1bd;
+	--chart-fill: #b9a4ff24;
+	--chart-grid: #2d2d36;
+	--chart-bar: #34d399;
+	--chart-rate: #fbbf24;
+	--chart-goal: #81b7fc;
+	--positive: #5ee1ad;
+	color-scheme: dark;
+}
+
+@theme inline {
+	--font-display: Montserrat, ui-sans-serif, system-ui, sans-serif;
+	--font-sans:
+		"Google Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+		"Helvetica Neue", Arial, sans-serif;
+	--font-mono:
+		ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	--radius-sm: calc(var(--radius) - 0.25rem);
+	--radius-md: calc(var(--radius) - 0.125rem);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 0.25rem);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-warning: var(--warning);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background font-sans text-foreground antialiased;
+	}
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6,
+	[data-slot="card-title"] {
+		@apply font-display;
+		font-weight: 610;
+		letter-spacing: -0.03em;
+	}
+}

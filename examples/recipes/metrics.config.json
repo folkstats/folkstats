@@ -1,0 +1,20 @@
+{
+	"version": 1,
+	"site": {
+		"slug": "shop",
+		"name": "Shop",
+		"hostnames": ["shop.example"],
+		"settings": { "excluded_paths": ["/private/*"] }
+	},
+	"tracking_plan": {
+		"strict": true,
+		"events": {
+			"ExampleAction": { "description": "A visitor chose the example action." }
+		}
+	},
+	"privacy": {
+		"mode": "privacy",
+		"require_consent": true,
+		"respect_gpc": true
+	}
+}

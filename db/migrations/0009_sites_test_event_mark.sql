@@ -1,0 +1,23 @@
+-- The time of a site's latest synthetic test event (issue #38). `doctor`
+-- (#97) sends an event marked as a test to see that the pipe from a page to
+-- the server works. The server checks it like any event and then does not
+-- write it to the events table, so it makes no visitor and no session and is
+-- in no report and never counts as fresh data. This one time is all that is
+-- kept of it, so that `doctor` can see that its event arrived.
+--
+-- Stored field, and why it is stored.
+--   sites.last_test_event_at   the time the server received the site's latest
+--                              test event, or null when the site never had
+--                              one. Written in batches, at most once a second
+--                              for a site, and only ever moved forward. No
+--                              address, no user agent and nothing a visitor
+--                              wrote is kept with it. It is shown in the
+--                              freshness block of a query answer as
+--                              `last_test_event_at`, apart from the kinds of
+--                              real events
+--
+-- The time of the latest real event is not stored here. It is read from the
+-- events table, which the index by site and time answers in about a
+-- millisecond. The measurement is in the pull request for issue #38.
+alter table sites
+	add column last_test_event_at timestamptz;

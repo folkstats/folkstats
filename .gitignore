@@ -1,0 +1,30 @@
+node_modules/
+dist/
+build/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+
+# Secrets and local state. Only the example is tracked.
+.env
+.molted-metrics/
+.env.*
+!.env.example
+data/
+
+# Parallel sessions work in worktrees under this folder.
+.claude/worktrees/
+
+*.log
+.DS_Store
+
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Files that the Next.js dev server writes for coding agents.
+apps/dashboard/AGENTS.md
+apps/dashboard/CLAUDE.md
+apps/dashboard/public/bot-detection.md
+dbip-country-lite-*.csv*

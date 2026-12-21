@@ -1,0 +1,6 @@
+# Secrets scan config. Run: gitleaks git . --redact
+#
+# There is no allowlist on purpose. A test that needs something shaped like
+# a key builds it at runtime, so no literal ever lands in a commit.
+[extend]
+useDefault = true

@@ -1,0 +1,1 @@
+An asset served by the example.

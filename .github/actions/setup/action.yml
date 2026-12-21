@@ -1,0 +1,30 @@
+# Shared by the jobs in ci.yml. Node comes from .nvmrc, pnpm from the
+# packageManager field of package.json, and the pnpm store is cached on the
+# lockfile. Run it after checkout.
+name: setup
+description: Install Node, pnpm and the dependencies
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+    - name: Install pnpm at the version package.json names
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="$(node -p "require('./package.json').packageManager.split('@')[1]")"
+        npm install -g "pnpm@${version}"
+        pnpm --version
+    - name: Find the pnpm store
+      id: store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

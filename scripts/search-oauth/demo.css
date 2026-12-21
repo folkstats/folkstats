@@ -1,0 +1,144 @@
+:root {
+	color-scheme: light dark;
+	--fg: light-dark(#171717, #f3f3f3);
+	--muted: light-dark(#585858, #b4b4b4);
+	--line: light-dark(#ddd, #404040);
+	--page: light-dark(#fafafa, #151515);
+	--panel: light-dark(#fff, #202020);
+	font:
+		16px / 1.5 ui-sans-serif,
+		system-ui,
+		sans-serif;
+	background: var(--page);
+	color: var(--fg);
+	accent-color: var(--fg);
+}
+* {
+	box-sizing: border-box;
+}
+main {
+	width: min(640px, 92%);
+	margin: clamp(28px, 6vh, 72px) auto;
+}
+header,
+footer,
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+header {
+	justify-content: space-between;
+	font-size: 14px;
+	margin-bottom: 20px;
+}
+header span {
+	font-size: 12px;
+	border: 1px solid var(--line);
+	border-radius: 100px;
+	padding: 4px 10px;
+}
+form {
+	padding: clamp(20px, 5vw, 36px);
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 20px;
+}
+h1 {
+	font-size: clamp(24px, 4vw, 32px);
+	line-height: 1.15;
+	letter-spacing: -0.03em;
+	margin: 0 0 14px;
+}
+p,
+small {
+	color: var(--muted);
+}
+p {
+	font-size: 15px;
+	margin: 12px 0;
+}
+fieldset {
+	border: 0;
+	padding: 0;
+	margin: 24px 0 0;
+	min-width: 0;
+}
+legend,
+summary {
+	font-weight: 600;
+	font-size: 15px;
+	padding: 0;
+}
+label,
+button,
+summary {
+	cursor: pointer;
+}
+label {
+	border-radius: 12px;
+	border: 1px solid var(--line);
+	margin-top: 8px;
+	display: flex;
+	align-items: start;
+	gap: 12px;
+	padding: 14px;
+	font-size: 15px;
+	flex: 1;
+}
+label:has(input:checked) {
+	border-color: var(--fg);
+	box-shadow: 0 0 0 1px var(--fg);
+}
+input {
+	margin: 4px 0;
+	flex-shrink: 0;
+}
+small {
+	display: block;
+	font-size: 14px;
+	margin-top: 3px;
+}
+strong {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+footer {
+	margin-top: 28px;
+}
+button {
+	color: var(--panel);
+	background: var(--fg);
+	padding: 11px 16px;
+	border: 1px solid var(--fg);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	border-radius: 12px;
+	min-height: 44px;
+}
+.secondary {
+	background: var(--panel);
+	color: var(--fg);
+	border-color: var(--line);
+}
+button:hover {
+	opacity: 0.8;
+}
+details {
+	margin-top: 24px;
+	border-top: 1px solid var(--line);
+	padding-top: 20px;
+}
+[role="status"] {
+	background: var(--page);
+	padding: 12px;
+	border-radius: 10px;
+	margin: 0 0 20px;
+}
+.note {
+	font-size: 13px;
+	text-align: center;
+	margin: 20px auto;
+}

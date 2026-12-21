@@ -1,0 +1,26 @@
+{
+	"name": "@folkstats/core",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": "./dist/index.js"
+	},
+	"files": [
+		"dist",
+		"metrics.config.schema.json"
+	],
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"build": "tsc -p tsconfig.build.json",
+		"config:generate": "node dist/config-schema-cli.js generate",
+		"config:check": "node dist/config-schema-cli.js check"
+	},
+	"dependencies": {
+		"zod": "4.6.7"
+	}
+}

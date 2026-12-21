@@ -1,0 +1,45 @@
+{
+	"name": "folkstats",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.26.0",
+	"engines": {
+		"node": "26.14.0",
+		"pnpm": "12.26.0"
+	},
+	"scripts": {
+		"lint": "TURBO_TELEMETRY_DISABLED=1 turbo run lint lint:root",
+		"lint:root": "biome check .",
+		"typecheck": "TURBO_TELEMETRY_DISABLED=1 turbo run typecheck",
+		"test": "TURBO_TELEMETRY_DISABLED=1 turbo run test test:root",
+		"test:integration": "TURBO_TELEMETRY_DISABLED=1 turbo run test:integration",
+		"build": "TURBO_TELEMETRY_DISABLED=1 turbo run build",
+		"openapi:generate": "TURBO_TELEMETRY_DISABLED=1 turbo run openapi:generate",
+		"openapi:check": "TURBO_TELEMETRY_DISABLED=1 turbo run openapi:check",
+		"config:generate": "TURBO_TELEMETRY_DISABLED=1 turbo run config:generate",
+		"config:check": "TURBO_TELEMETRY_DISABLED=1 turbo run config:check",
+		"cli:index": "pnpm --filter @folkstats/cli... build && node scripts/cli-index.mjs",
+		"client:generate": "pnpm --filter @folkstats/api-client generate",
+		"test:root": "vitest run --config vitest.root.config.mjs",
+		"test:stack": "vitest run --config vitest.stack.config.mjs",
+		"bots:bench": "MM_BOT_BENCH=full pnpm test:e2e e2e/next-app.spec.mjs -g 'bot bench'",
+		"test:e2e": "pnpm --filter @folkstats/core --filter @folkstats/web --filter @folkstats/node --filter @folkstats/server --filter @folkstats/api-client --filter @folkstats/cli --filter @folkstats/mcp --filter @folkstats/dashboard build && playwright test",
+		"init:env": "node scripts/init-env.mjs",
+		"demo:seed": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter=@folkstats/server && node apps/server/dist/demo/main.js seed",
+		"demo:reset": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter=@folkstats/server && node apps/server/dist/demo/main.js reset",
+		"owner:reset": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter=@folkstats/server && node apps/server/dist/owner-reset.js",
+		"bots:compare": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter=@folkstats/server && node scripts/bots/compare.mjs",
+		"timing:run": "node scripts/timing/run.mjs",
+		"merge:gate": "node scripts/merge-gate.mjs",
+		"release:rehearse": "pnpm --filter @folkstats/core --filter @folkstats/api-client --filter @folkstats/cli --filter @folkstats/web --filter @folkstats/node build && node scripts/release/rehearse.mjs",
+		"verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm openapi:check && pnpm config:check && pnpm test:integration && pnpm audit --audit-level high && pnpm test:stack && pnpm test:e2e"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@playwright/test": "1.65.2",
+		"@types/node": "26.6.11",
+		"turbo": "2.11.13",
+		"typescript": "7.0.2",
+		"vitest": "5.1.2"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": {
+		"includes": [
+			"**",
+			"!**/.next",
+			"!**/dist",
+			"!**/next-env.d.ts",
+			"!apps/server/openapi.json",
+			"!packages/core/metrics.config.schema.json",
+			"!packages/api-client/src/schema.ts",
+			"!**/*.md",
+			"!pnpm-lock.yaml"
+		]
+	},
+	"css": { "parser": { "tailwindDirectives": true } },
+	"formatter": { "indentStyle": "tab" },
+	"linter": { "enabled": true, "rules": { "preset": "recommended" } },
+	"assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

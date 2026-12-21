@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics example</title>
+<script defer referrerpolicy="no-referrer" src="{{collector}}/script.js" data-site="{{site}}"
+  data-require-consent data-exclude="/private/*"></script>
+<script defer src="/app.js"></script>
+</head><body>
+<h1>Analytics choice</h1>
+<p>Count visits on public pages?</p>
+<button id="give" type="button">Allow analytics</button>
+<button id="deny" type="button">Decline analytics</button>
+<nav><p>
+<a id="private" href="/private/area">Private</a>
+<a id="finish" href="/finish">Finish</a>
+</p></nav>
+</body></html>

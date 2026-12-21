@@ -1,0 +1,879 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where an editor finds this schema, such as ./metrics.config.schema.json. The tool ignores it.",
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "The version of the file's format. Always 1 for now."
+    },
+    "site": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 63,
+          "description": "Lower case letters, digits and single dashes, up to 63 characters. Unique on the install. Used in dashboard addresses, the config file and the command line."
+        },
+        "name": {
+          "description": "What a person calls the site. Shown as text, never as HTML. A site the file creates is named by its slug when this is left out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "hostnames": {
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "A host name and nothing else. No scheme, path, port, wildcard, user or address. It is stored in lower case and ASCII form with no trailing dot. A host name belongs to one site only."
+          },
+          "description": "The site's host names, counted together, such as the apex, www and subdomains. Repeats are dropped. Ingest checks events against this list from #66 on. It stops accidents and it is not authentication."
+        },
+        "time_zone": {
+          "type": "string",
+          "description": "An IANA time zone name, aliases such as Asia/Kolkata included, that the server's runtime and its database both know. Default UTC."
+        },
+        "base_currency": {
+          "type": "string",
+          "description": "An ISO 4217 currency code in capitals that the server's runtime knows. Default USD."
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "search_console": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "property": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "schedule": {
+                      "description": "Default manual. Daily checks recent completed Pacific days.",
+                      "type": "string",
+                      "enum": [
+                        "manual",
+                        "daily"
+                      ]
+                    },
+                    "refresh_days": {
+                      "description": "Completed Pacific days in each refresh. Default five.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "coverage": {
+                      "type": "string",
+                      "enum": [
+                        "url_prefix",
+                        "domain_and_children"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "property",
+                    "coverage"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Nonsecret Search Console intent only. Exact URL prefix, or domain including its children. The owner approves the attached hosts independently. Disconnect before changing intent. Null clears intent."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "primary_funnel": {
+              "description": "Funnel slug for this site's reports, regardless of editor. Null clears the choice. Omit to keep it. A missing slug stays unresolved.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 63,
+                  "description": "Lower case letters, digits and single dashes, up to 63 characters. Unique on the install. Used in dashboard addresses, the config file and the command line."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "marker_automation": {
+              "type": "boolean",
+              "description": "Accept successful production deployment markers from a standalone site markers key. Off by default. Disabling preserves history."
+            },
+            "identity_mode": {
+              "type": "string",
+              "enum": [
+                "cookieless",
+                "persistent"
+              ],
+              "description": "Cookieless by default. Persistent identity is optional on Extended sites only and uses a first-party visitor cookie."
+            },
+            "cookie_lifetime": {
+              "type": "string",
+              "pattern": "^P(?:[1-9]M|1[0-3]M|[1-9]D|[1-9][0-9]D|[12][0-9]{2}D|3[0-5][0-9]D|36[0-5]D)$",
+              "description": "Lifetime from issue of an Extended visitor cookie. Default P13M. Choose P1M through P13M (1 to 13 calendar months) or P1D through P365D (1 to 365 days)."
+            },
+            "excluded_paths": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "A path that starts with `/`, either exact or ending in `/*`."
+              },
+              "description": "Paths that are never collected. The tracker script sends nothing on them (with `data-exclude`) and the server drops and counts any event for them before anything is stored. A pattern is an exact path such as `/thanks`, or a prefix that ends in `/*` such as `/admin/*`, which matches `/admin` and everything under it. A trailing slash is ignored. Case matters. A path is compared after escapes of ordinary characters are decoded, dot segments are resolved and path parameters are dropped. At most 50 patterns of 200 characters. A list replaces the whole list."
+            },
+            "allowed_params": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 32,
+                "description": "Lower case letters, digits and underscores, starting with a letter."
+              },
+              "description": "Query parameter names kept besides `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `ref` and `source`. Their values are stored as text, up to 100 characters. A click id name (`gclid`, `fbclid`, `msclkid`, `ttclid`) is refused, because its value is never stored. At most 20 names. A list replaces the whole list."
+            },
+            "retention_months": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "description": "Native events and sessions are kept for 1 to 120 UTC calendar months. New sites default to 24. An upgraded site without a window keeps its history until a number is explicitly set. Setting or shortening the window can permanently remove older history on the next successful purge."
+            },
+            "stale_after_minutes": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 43200,
+              "description": "How many minutes without an event make the site read as stale in the freshness block of every query answer. A whole number from 5 to 43200. A site that never set it follows the default of 2880 minutes, which is two days, so a site with one visit a day does not look broken. A site that has never received an event is not stale, it is `never`."
+            },
+            "attribution_lookback_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "description": "How many days before a payment a session may start and still be its last touch (#18). The last touch is the latest session in that window whose channel is not Direct, else the latest Direct session in it, else Direct with no session. The first touch has no window. A checkout session that live money names is linked to the money's user only when it started inside the window before the server received the money. The window does not limit which checkout ids count for attribution. A whole number from 1 to 365. A site that never set it follows the default of 30 days. A change applies to money resolved after it, and never to a snapshot already taken."
+            },
+            "attribution_settle_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "description": "How many days after the server received money that is not attributed an hourly pass resolves it again (#24), so money that arrived before its story is attributed when the story arrives. Measured from when the server stored the money, never from `occurred_at`. Past the window a row is resolved again only when a link for its user arrives or someone runs the recompute. A row that is attributed is never resolved again. A whole number from 1 to 90. A site that never set it follows the default of 7 days."
+            },
+            "site_events_per_minute": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 600000,
+              "description": "How many events a minute the site accepts from every sender together, once its burst is spent. Past it an event is dropped and counted as `site_rate`. A whole number from 60 to 600000. A site that never set it follows the default of 6000. The limits are held in memory for each server process and start full after a restart. See \"Ingest limits\" in docs/architecture.md."
+            },
+            "site_event_burst": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 100000,
+              "description": "How many events the site accepts at once before its rate applies. A whole number from 10 to 100000. A site that never set it follows the default of 3000. The limits are held in memory for each server process and start full after a restart. See \"Ingest limits\" in docs/architecture.md."
+            },
+            "address_events_per_minute": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 60000,
+              "description": "How many events a minute the site accepts from one client address, once its burst is spent. Past it an event is dropped and counted as `address_rate`. Many people behind one office or mobile network share an address. An IPv6 address counts by its /64, and a private, loopback, link-local or carrier NAT address has no limit of its own. A whole number from 60 to 60000. A site that never set it follows the default of 600. The limits are held in memory for each server process and start full after a restart. See \"Ingest limits\" in docs/architecture.md."
+            },
+            "address_event_burst": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 3600,
+              "description": "How many events the site accepts at once from one client address before its rate applies. A whole number from 10 to 3600. A site that never set it follows the default of 300. The limits are held in memory for each server process and start full after a restart. See \"Ingest limits\" in docs/architecture.md."
+            },
+            "max_event_names": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "How many distinct custom event names the site's events may create, from the browser and from its backend. At the cap, an event with a name the site has not seen is dropped whole and counted as `event_name_cap`, and every name already seen keeps working. A server event (`POST /v1/events`) refused this way is not written, and the answer counts it in `refused`. A name or key the site's tracking plan declares is never refused. Lowering the cap below what the site already holds removes nothing. A whole number from 1 to 10000. A site that never set it follows the default of 500."
+            },
+            "max_property_keys": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "How many distinct property keys the site's events may create, from the browser and from its backend, page views included. At the cap, a key the site has not seen is removed, the event is stored without it, and the event is counted once as `property_key_cap`. Every key already seen keeps working. The answer to a server event (`POST /v1/events`) counts it in `properties_removed`. A name or key the site's tracking plan declares is never refused. Lowering the cap below what the site already holds removes nothing. A whole number from 1 to 10000. A site that never set it follows the default of 1000."
+            },
+            "trait_keys": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "description": "A trait key, the shape of a property key, 1 to 64 characters with no control character, and not __proto__."
+              },
+              "description": "The traits the site accepts on an identify (#178), at most 20 keys. A trait whose key is not on the list is dropped and counted as `trait_not_allowed`. Empty by default, so nothing is accepted until the site names its traits. Keys are compared exactly, case included. A list replaces the whole list. Taking a key off the list stops new values for it and hides the values already stored, which are kept and come back if the key is named again. Use sites prune-traits with confirmation to permanently remove disallowed values."
+            },
+            "traits_allow_email": {
+              "type": "boolean",
+              "description": "Whether a trait value that holds an email address, something of the shape `local@domain.tld` anywhere in the text, is stored. When false, such a value is dropped and counted as `trait_email`, and a stored value that holds one is hidden from the journey until the operator changes the setting or permanently removes disallowed values with sites prune-traits. A site that never set it follows the default, false."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The site's settings, under the API's own names and with its limits. A key left out is left alone. A list the file declares is the whole list. The privacy choices are in the privacy section, not here."
+        }
+      },
+      "required": [
+        "slug"
+      ],
+      "additionalProperties": false,
+      "description": "The one site this file declares, named by its slug. Only the slug is required. A field left out is left alone, and a site the file creates gets the API's defaults for it. A site that does not exist yet needs hostnames."
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "privacy",
+            "extended"
+          ],
+          "description": "Fixed when a site is created. Privacy (the default) permits aggregate reports. Extended also permits account links, timelines and attribution. On update omit the mode or repeat it."
+        },
+        "require_consent": {
+          "type": "boolean",
+          "description": "Required, with no default. Whether the site requires the visitor's consent before anything is collected. A person decides it, because whether a site needs consent depends on its country and its setup, and the tool never decides it for them. True means the server drops a browser event or identify that does not carry `consent: true` and counts it as `consent_missing`. The tracker script puts that mark on what it sends once the page has called `consent(true)`, and its tag must carry `data-require-consent` so that it waits for that call. The mark is a claim from the browser that catches a snippet that does not wait, and it does not stop a request written by hand. False means the server takes events without the mark, and so does null for now. Server events are not checked, and consent for them is the site's own duty. Whether a site needs consent is a decision for its operator."
+        },
+        "respect_gpc": {
+          "description": "Whether Global Privacy Control counts as a refusal of consent. When true, the server drops a browser event or identify whose request carries the header `Sec-GPC: 1` and counts it as `gpc`, and the header is never stored or logged. The tracker script reads its own tag and not this setting. It reads `navigator.globalPrivacyControl` and sends nothing when it is true, unless its tag carries `data-respect-gpc=\"false\"`. So turning this off also needs that attribute on the tag, and a tag without it shows no drop, because the script sends nothing. Every site holds true until its owner turns it off, `require_consent` false included. Left out, the site keeps what it has, which is true for a new site.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "require_consent"
+      ],
+      "additionalProperties": false,
+      "description": "The site's privacy choices. A person makes them."
+    },
+    "tracking_plan": {
+      "type": "object",
+      "properties": {
+        "strict": {
+          "type": "boolean",
+          "description": "Required. Strict mode, the site's `strict` setting. When true, ingest drops a browser event whose name the plan does not declare and removes a property it does not declare or whose value has another type, and counts each by reason. A server event from the site's backend (`POST /v1/events`) is held to the plan the same way, and the answer counts what was refused or removed. When false, the plan still marks conversions and ingest drops nothing for the plan."
+        },
+        "page_properties": {
+          "description": "The properties a page view may carry, keyed by their key, at most 30. A page view is always declared. In strict mode a property it does not declare is removed and counted as undeclared_property. Left out, page views declare none.",
+          "maxProperties": 30,
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 64,
+            "not": {
+              "const": "__proto__"
+            }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "string",
+                  "number",
+                  "boolean"
+                ],
+                "description": "The type of the value: string, number or boolean. In strict mode a value of another type is removed from the event and counted as property_type."
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "What it means, in a plain sentence for the people and agents who read the plan. Required. 1 to 500 characters with no control character. Shown as text, never as HTML."
+              }
+            },
+            "required": [
+              "type",
+              "description"
+            ],
+            "additionalProperties": false,
+            "description": "One declared property."
+          }
+        },
+        "events": {
+          "maxProperties": 500,
+          "description": "The custom events, keyed by name, at most 500. A name follows the rules of an event name at ingest. In strict mode an event the plan does not declare is dropped and counted as undeclared_event. Left out, the plan declares none.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "not": {
+              "const": "__proto__"
+            }
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "What it means, in a plain sentence for the people and agents who read the plan. Required. 1 to 500 characters with no control character. Shown as text, never as HTML."
+              },
+              "conversion": {
+                "description": "Count visitors with this event in a qualifying session as converted on Overview. Defaults to false.",
+                "type": "boolean"
+              },
+              "properties": {
+                "description": "The event's properties, keyed by their key, at most 30. Left out, the event declares none. In strict mode a property the event does not declare is removed and counted as undeclared_property.",
+                "maxProperties": 30,
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "not": {
+                    "const": "__proto__"
+                  }
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ],
+                      "description": "The type of the value: string, number or boolean. In strict mode a value of another type is removed from the event and counted as property_type."
+                    },
+                    "description": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500,
+                      "description": "What it means, in a plain sentence for the people and agents who read the plan. Required. 1 to 500 characters with no control character. Shown as text, never as HTML."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "description"
+                  ],
+                  "additionalProperties": false,
+                  "description": "One declared property."
+                }
+              }
+            },
+            "required": [
+              "description"
+            ],
+            "additionalProperties": false,
+            "description": "One declared event."
+          }
+        }
+      },
+      "required": [
+        "strict"
+      ],
+      "additionalProperties": false,
+      "description": "The site's tracking plan: every custom event it sends with a description, and the properties of each event and of page views with a type and a description. Left out, the site's plan and strict mode are left alone. Declared, the file owns the whole plan, and apply replaces the stored one."
+    },
+    "traffic": {
+      "type": "object",
+      "properties": {
+        "bots": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "stop"
+          ],
+          "description": "After scoring a session as bot, keep later events by default. With stop, drop later events in that session. Events already accepted remain."
+        },
+        "bot_thresholds": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "description": "Page views in a minute. Default 60.",
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 240
+            },
+            "regular": {
+              "description": "Page views at a steady cadence. Default 12.",
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 120
+            },
+            "breadth": {
+              "description": "Different paths in fifteen seconds. Default 32.",
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 240
+            },
+            "script_free": {
+              "description": "Page requests without a browser event on a site using the script. Default 12.",
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 240
+            },
+            "burst": {
+              "description": "Sessions of the same visitor in ten minutes. Default 8.",
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "description": "Overrides for session scoring. Replaced as a whole. An empty object restores the defaults."
+        },
+        "default_kinds": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "person",
+              "agent",
+              "bot",
+              "crawler"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "The kinds selected when the dashboard opens without a kind filter. Choose at least one, each once. Defaults to person. This setting changes no stored kind."
+        },
+        "declared_bots": {
+          "description": "What ingest does with a browser event whose user agent names a declared bot from the rules file (a search engine, an AI crawler, a link preview, an SEO tool, a monitor, an archive, a feed reader or an ad network), or is empty. `count`, the default, stores no event, visitor or session for it and adds one to a daily count by bot and path, which `GET /v1/sites/{id}/bots` reads. Each server process counts at most 200 distinct paths for each bot, site and UTC day, and the rest go to the bot's `other` row, so with more than one server process a bot can hold up to 200 paths for each process. `drop` stores nothing and counts it as the drop reason `declared_bot`. Neither mode writes an event. `keep` counts permitted requests and stores them with the rules label and kind `crawler`, outside default reports. It applies consent and tracking restrictions, stores no visitor or session and counts each origin independently. Only a bot that says what it is in its user agent is seen, and on the browser path only one that runs the script. Left out, the site keeps what it has, which is `count` for a new site. The site's `declared_bots` setting.",
+          "type": "string",
+          "enum": [
+            "count",
+            "drop",
+            "keep"
+          ]
+        },
+        "rules": {
+          "description": "The first matching rule wins. Internal hides an event. Browser traffic marked internal counts by rule and UTC day, and server events appear only in refused.internal. Other actions label the session or the individual server event. A browser marker can only select internal or bot. A user agent or address can also select crawler. Only server_marker can select person or agent. A list replaces all rules, up to 50. Empty by default. Left out, the site keeps the rules it has. Declared, the file owns the whole list, and an empty list removes every rule. The site's `traffic_rules` setting.",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The rule's name, 1 to 48 lower case letters, digits and dashes, unique on the site. What the rule counted is kept under it, so renaming a rule starts a new count."
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "internal",
+                  "bot",
+                  "crawler",
+                  "agent",
+                  "person"
+                ],
+                "description": "Use internal or bot for marker, internal, bot or crawler for user_agent or address, and internal, person, agent, bot or crawler for server_marker."
+              },
+              "user_agent": {
+                "description": "A token of the request's `User-Agent` header, such as the name an uptime monitor sends. It is compared in ASCII lower case with the first 512 characters of the header, and only where no letter or digit stands right before or after it, so `my-pinger` matches `my-pinger/1.0` and not `xmy-pingers`. It is plain text, never a pattern. A token that the user agent of a browser on the project's list holds in any version, such as `Mozilla`, `Chrome/141.0.0.0`, `Windows NT 6.1` or `CrOS`, is refused, because the rule would hide real visitors. That is a guard against the obvious mistake and not a promise. A browser the list lacks is not covered, and each rule's share in `GET /v1/sites/{id}/traffic-rules` is what shows the rest.",
+                "type": "string"
+              },
+              "address": {
+                "description": "One IPv4 or IPv6 address, or a range such as `203.0.113.0/24`. It is compared in memory with the client address, the one ingest reads after the trusted proxies of `METRICS_TRUSTED_PROXIES`, and the client address is dropped afterwards and never stored. The range is stored in its normalised form. A range wider than /8 for IPv4 or /16 for IPv6 is refused. A private range such as `10.0.0.0/8` holds every request on an install whose proxy is not named in `METRICS_TRUSTED_PROXIES`.",
+                "type": "string"
+              },
+              "server_marker": {
+                "description": "Exact marker on a server event sent with an ingest key. Never matched against browser input.",
+                "type": "string"
+              },
+              "marker": {
+                "description": "A value the site puts on its own tracker tag with `data-marker`, or on the module with the `marker` option, which the tracker then sends with every page view, custom event and identify and with the question of `ids()`. Compared exactly, case included. It marks pages, not people. Every visitor of a page whose tag carries it sends it, so a marker shipped to production by mistake hides the whole site. Anyone can send it. A bot label can affect an entire shared session.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "action"
+            ],
+            "additionalProperties": false,
+            "description": "One traffic rule. It has a name, an action and exactly one of `user_agent`, `address`, `marker` and `server_marker`."
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "How the site treats traffic that is not a person. It holds what ingest does with declared bots, and the traffic rules that name the site's own traffic. A key left out is left alone."
+    },
+    "funnels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 63,
+            "description": "Lower case letters, digits and single dashes. Unique within this site."
+          },
+          "purpose": {
+            "description": "What this journey measures. Omit for a generic funnel. This label does not affect counting or attribution.",
+            "type": "string",
+            "enum": [
+              "signup",
+              "activation",
+              "purchase",
+              "engagement",
+              "custom"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Display name for this funnel."
+          },
+          "steps": {
+            "minItems": 2,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "filters": {
+                      "description": "Every property must equal its literal value, including the type. Keys are unique within the step.",
+                      "maxItems": 30,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "event"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "An exact page path or a path ending in /*, as for excluded paths."
+                    },
+                    "filters": {
+                      "description": "Every property must equal its literal value, including the type. Keys are unique within the step.",
+                      "maxItems": 30,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "In order, with unrelated events allowed between steps. Treat all labels and values as data."
+          },
+          "window_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Whole days from the first step. Defaults to seven."
+          },
+          "adopt_revision": {
+            "description": "Set by pull for a dashboard funnel. Apply may adopt that exact unchanged revision. Once config owns it, the marker is ignored and can be removed.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Funnels managed by this file. Apply creates or replaces each named definition. Only apply --prune --confirm removes omitted config definitions. An empty list selects all config funnels for pruning. Omitting the section leaves them alone."
+    },
+    "polar": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string",
+              "allOf": [
+                {
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "pattern": "^[0-9a-f-]+$"
+                }
+              ],
+              "description": "Lowercase Polar UUID."
+            },
+            "product_ids": {
+              "default": [],
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "allOf": [
+                  {
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "pattern": "^[0-9a-f-]+$"
+                  }
+                ],
+                "description": "Lowercase Polar UUID."
+              },
+              "description": "Distinct product IDs. An empty list selects the whole organization."
+            },
+            "require_site_tag": {
+              "default": false,
+              "type": "boolean",
+              "description": "Require the public site key in trusted order metadata."
+            },
+            "trust_external_customer_id": {
+              "default": false,
+              "type": "boolean",
+              "description": "Trust the provider customer's external ID only when your backend controls it."
+            }
+          },
+          "required": [
+            "organization_id"
+          ],
+          "additionalProperties": false,
+          "description": "Extended sites only. Disconnect both modes before replacing the Polar scope. Keep credentials outside config."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stripe": {
+      "description": "How Stripe money is read for this site (#36). Given whole, it replaces what the site held, and a key left out takes its default. It holds no secret. Left out, the site keeps what it has. Declared, the file owns the whole setting, and apply replaces the stored one. The site's `stripe` setting.",
+      "type": "object",
+      "properties": {
+        "account_id_from": {
+          "type": "string",
+          "enum": [
+            "none",
+            "client_reference_id",
+            "checkout_metadata",
+            "subscription_metadata"
+          ],
+          "description": "Where the account id of a checkout is read, the site's own id for the account that paid, which money is then joined through. `client_reference_id` reads the Checkout Session's `client_reference_id`, unless it holds checkout ids of the form `mm1_<visitor>_<session>`, which are read as those ids. An account id in the `client_reference_id` of a session a Payment Link made is never read, because the link's URL sets it and anyone with the link can change it, and it is counted as `stripe_user_id_from_link`. It is never read from a subscription checkout, because a pricing table, which sells subscriptions, takes it from an attribute of the page that anyone can change and nothing in the session says a pricing table made it. That is counted as `stripe_user_id_from_page`. `checkout_metadata` reads the Checkout Session's metadata under `account_id_key`, for a one-off payment and for a subscription's first payment. `subscription_metadata` reads the subscription's metadata under `account_id_key`, which each invoice carries as `parent.subscription_details.metadata` (#264). A subscription's account id goes on its first payment only, and its renewals inherit from the customer. `none` reads no account id. Customer metadata is not offered, because no event this tool maps carries it. An id that is not 1 to 256 characters without a control character is left off the stored money and counted as `stripe_user_id_unusable`. Default `none`."
+        },
+        "account_id_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:-]{1,40}$",
+              "description": "The metadata key that holds the account id, for `checkout_metadata` and `subscription_metadata` only, and refused with any other choice. 1 to 40 letters, digits and `_.:-`, and not `mm_site`, `mm_visitor_id` or `mm_session_id`, which this tool reads for itself."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "require_site_tag": {
+          "description": "For a Stripe account that serves more than one site. When true, a checkout belongs to this site only when its metadata holds `mm_site` with this site's public key, and a checkout with no `mm_site` is ignored and counted as `stripe_untagged`. A site at the default, false, takes a checkout with no `mm_site` as its own. So on a Stripe account that serves several sites, every site but at most one must set this to true, or one untagged checkout is stored once on each site that does not. For example, sites a and b on one account, both false, both store an untagged paid checkout. Untagged checkouts happen even when the checkout code tags, such as a Payment Link made without `mm_site` or a checkout made by another tool. #272 is a `doctor` check that finds the case. Whatever this says, a checkout whose `mm_site` names another site is ignored and counted as `stripe_other_site`, and a row is only ever written for the site whose webhook address and signing secret verified the event. Default false.",
+          "type": "boolean"
+        },
+        "products": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,255}$"
+          },
+          "description": "For a Stripe account that serves more than one site (#264). The Stripe ids of the products or prices that are this site's, such as `prod_...` or `price_...`, at most 50. An invoice without `mm_site` belongs to this site when one of its lines names one of them, as `pricing.price_details.product` or `pricing.price_details.price`, and is otherwise ignored and counted as `stripe_other_product`. A Stripe invoice may hold more lines than its event carries, and only the lines it carries are read. **A one-off checkout carries no lines, so on a site that names products an untagged one-off checkout is counted as `stripe_untagged`, not stored.** Refused with `require_site_tag`, because a site that requires the tag takes no untagged money. Once any site on a shared Stripe account names products, every site on it must name its products or require the tag, or an untagged invoice is stored on each site that does neither as well. For example, site a names `prod_plan` and site b names nothing and does not require the tag, and an untagged `prod_plan` invoice is stored on both. #272 is a `doctor` check that finds the case. A list replaces the whole list. Empty, the default, filters nothing."
+        }
+      },
+      "additionalProperties": false
+    },
+    "email": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "recipients": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "digest": {
+              "default": false,
+              "type": "boolean"
+            },
+            "digest_search": {
+              "default": false,
+              "description": "Allow public Google Search comparisons from completed imports in this site's weekly digest.",
+              "type": "boolean"
+            },
+            "digest_changes": {
+              "default": false,
+              "description": "Allow a comparison for a recorded change in this site's weekly digest.",
+              "type": "boolean"
+            },
+            "digest_weekday": {
+              "default": 1,
+              "description": "Start the delivery day at noon UTC. Monday is 1 and Sunday is 7. A combined report uses the latest weekday selected by its sites.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "digest_mode": {
+              "default": "combined",
+              "description": "Combine authorized sites by recipient or deliver this site separately.",
+              "type": "string",
+              "enum": [
+                "combined",
+                "per_site"
+              ]
+            },
+            "sales": {
+              "default": "off",
+              "description": "Extended sites only. Choose first for the first payment per customer, every to include repeats and renewals, or off to disable sale notifications.",
+              "type": "string",
+              "enum": [
+                "off",
+                "first",
+                "every"
+              ]
+            },
+            "sales_test": {
+              "default": false,
+              "description": "Also notify about test payments on an Extended site. Requires sale notifications.",
+              "type": "boolean"
+            },
+            "silence": {
+              "default": false,
+              "type": "boolean"
+            },
+            "silence_window_minutes": {
+              "default": 120,
+              "description": "Minutes without site activity before comparing the same local hours in both prior weeks.",
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 1440
+            },
+            "silence_threshold": {
+              "default": 5,
+              "description": "Minimum stored events required in each comparison interval.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "daily_caps": {
+              "default": {},
+              "type": "object",
+              "properties": {
+                "digest": {
+                  "default": 3,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "sale": {
+                  "default": 10,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "silence": {
+                  "default": 4,
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "recipients"
+          ],
+          "additionalProperties": false,
+          "description": "Grant enabled reports only to recipient IDs returned by email setup. An omitted switch is off. Set the whole section to null to revoke every grant."
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "site",
+    "privacy"
+  ],
+  "additionalProperties": false,
+  "title": "metrics.config.json",
+  "description": "The Folkstats config file. It declares exactly one site, named by its slug, its privacy choices, its tracking plan and funnels, how it treats declared bots, its traffic rules and how its Stripe and Polar money is read, and `folkstats apply` makes that site match it. `validate` checks it with no server. Secrets never go in it, and a field that needs one names an environment variable. Email is opt-in and references registered recipient IDs. Any other key is refused."
+}

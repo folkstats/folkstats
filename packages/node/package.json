@@ -1,0 +1,28 @@
+{
+	"name": "@folkstats/node",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Send server events to Folkstats from Node. No runtime dependencies.",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"scripts": {
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run",
+		"build": "tsc -p tsconfig.build.json"
+	},
+	"devDependencies": {
+		"@folkstats/core": "workspace:*"
+	}
+}

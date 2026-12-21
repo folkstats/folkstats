@@ -1,0 +1,21 @@
+-- Which sites the owner pinned to the top of the Sites page (issue #118).
+-- The page lists every site, and with twenty of them the owner wants a few
+-- to stay first whatever the sort. A pin is a preference and not a setting,
+-- so it is not in `sites.settings`, it is never accepted in a body that
+-- creates or changes a site and it is in no config file. The API sets and
+-- clears it with `PUT` and `DELETE` on `/v1/sites/{id}/pin`.
+--
+-- An install has one owner in version 1, so the pin belongs to the install.
+-- When owner sign-in exists (#47) the routes sit behind it and nothing about
+-- the stored pins has to move.
+--
+-- Stored field, and why it is stored.
+--   sites.pinned_at   the time the owner pinned the site, or null when it is
+--                     not pinned. Every site that existed before this file
+--                     reads as not pinned. Only the pin routes write it, and
+--                     they never touch `updated_at`, because no setting of
+--                     the site changed. The time is kept and not just a flag
+--                     so that a later issue can order pins by when they were
+--                     made, and it holds nothing a visitor wrote
+alter table sites
+	add column pinned_at timestamptz;
